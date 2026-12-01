@@ -41,7 +41,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test -s data/negotiating-texts.json
+          file=data/negotiating-texts.json
+          expected_blob=$(git rev-parse "HEAD:$file")
+          git show "HEAD:$file" > "$RUNNER_TEMP/dacs-baseline.json"
+          test -s "$file"
+          python3 -I tools/document_publish_guard.py \
+            --baseline "$RUNNER_TEMP/dacs-baseline.json" \
+            --expected-blob "$expected_blob" \
+            --candidate "$file"
           python3 -I tools/check_public.py
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -50,7 +57,12 @@ jobs:
             git commit -m 'Update official negotiating-document feed'
             pushed=false
             for attempt in 1 2 3; do
-              git pull --rebase origin main || exit 1
+              git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+              if [[ $(git rev-parse "origin/main:$file") != "$expected_blob" ]]; then
+                echo 'Another writer changed the document baseline; discard and recollect.'
+                exit 1
+              fi
+              git rebase origin/main
               if git push origin HEAD:main; then pushed=true; break; fi
               sleep 2
             done
