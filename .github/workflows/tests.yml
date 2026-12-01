@@ -32,3 +32,5 @@ jobs:
           node prototypes/field-edition/analysis-classic-test.cjs
           node prototypes/field-edition/analysis-ab-test.cjs
           node prototypes/field-edition/analysis-ai-test.cjs
+          node prototypes/field-edition/results-test.cjs
+          node prototypes/field-edition/results-register-test.cjs
